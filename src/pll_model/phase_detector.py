@@ -216,11 +216,17 @@ class ChargePumpPD(PhaseDetector):
     """
 
     charge_pump_current: float = 100e-6
+    dead_zone_rad: float = 0.0
+    current_mismatch: float = 0.0
 
     def __post_init__(self) -> None:
         if self.charge_pump_current <= 0:
             raise ValueError(
                 f"charge_pump_current must be positive, got {self.charge_pump_current}"
+            )
+        if self.dead_zone_rad < 0:
+            raise ValueError(
+                f"dead_zone_rad cannot be negative, got {self.dead_zone_rad}"
             )
 
     @property
@@ -232,7 +238,7 @@ class ChargePumpPD(PhaseDetector):
         """Compute charge-pump output current.
 
         The phase error is wrapped to ``(−2π, +2π)`` to model the PFD
-        reset mechanism.
+        reset mechanism, and accounts for dead-zone and UP/DOWN branch mismatch.
 
         Args:
             phase_ref: Reference phase [rad].
@@ -249,7 +255,17 @@ class ChargePumpPD(PhaseDetector):
         delta_phi = phase_ref - phase_vco
         # Wrap to (-2π, 2π) — models PFD reset behaviour
         delta_phi = (delta_phi + math.pi) % (2.0 * math.pi) - math.pi
-        return float(self.gain * delta_phi)
+
+        # Physical dead-zone effect: gate delays prevent CP switching at tiny phase offsets
+        if abs(delta_phi) <= self.dead_zone_rad:
+            return 0.0
+
+        gain = self.gain
+        # UP/DOWN current mirror mismatch in silicon charge pumps
+        if delta_phi > 0 and self.current_mismatch != 0.0:
+            gain *= 1.0 + self.current_mismatch
+
+        return float(gain * delta_phi)
 
     @property
     def linear_range_rad(self) -> float:

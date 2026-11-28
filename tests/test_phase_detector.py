@@ -137,3 +137,29 @@ class TestChargePumpPD:
         pd = ChargePumpPD(charge_pump_current=1e-3)
         expected = pd.gain * delta_phi
         np.testing.assert_allclose(pd.detect(delta_phi, 0.0), expected, rtol=1e-6)
+
+    def test_dead_zone_suppresses_small_errors(self) -> None:
+        """Phase error within dead zone threshold should produce zero current."""
+        pd = ChargePumpPD(charge_pump_current=1e-3, dead_zone_rad=0.05)
+        # Inside dead zone
+        assert pd.detect(0.02, 0.0) == 0.0
+        assert pd.detect(-0.04, 0.0) == 0.0
+        # Outside dead zone
+        assert pd.detect(0.1, 0.0) > 0.0
+
+    def test_negative_dead_zone_raises(self) -> None:
+        with pytest.raises(ValueError, match="dead_zone_rad"):
+            ChargePumpPD(dead_zone_rad=-0.1)
+
+    def test_current_mismatch(self) -> None:
+        """UP branch mismatch must scale positive phase error current."""
+        pd_ideal = ChargePumpPD(charge_pump_current=1e-3, current_mismatch=0.0)
+        pd_mismatch = ChargePumpPD(charge_pump_current=1e-3, current_mismatch=0.05)
+
+        # Positive error (UP pulse) has 5% higher current
+        i_ideal = pd_ideal.detect(0.5, 0.0)
+        i_mismatch = pd_mismatch.detect(0.5, 0.0)
+        np.testing.assert_allclose(i_mismatch, i_ideal * 1.05, rtol=1e-6)
+
+        # Negative error (DOWN pulse) unaffected
+        assert pd_mismatch.detect(-0.5, 0.0) == pd_ideal.detect(-0.5, 0.0)
