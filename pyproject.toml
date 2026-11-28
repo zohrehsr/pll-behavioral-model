@@ -1,0 +1,63 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pll-behavioral-model"
+version = "0.1.0"
+description = "A Python library for behavioral simulation and analysis of Phase-Locked Loops (PLL): phase detector, loop filter, VCO, divider, lock acquisition, and Bode analysis."
+readme = "README.md"
+license = { file = "LICENSE" }
+authors = [{ name = "Zohreh Sedighrad" }]
+keywords = ["PLL", "phase-locked-loop", "analog", "RF", "behavioral-model", "simulation"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Science/Research",
+    "Topic :: Scientific/Engineering :: Electronic Design Automation (EDA)",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+]
+requires-python = ">=3.10"
+dependencies = [
+    "numpy>=1.24",
+    "scipy>=1.10",
+    "matplotlib>=3.7",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.4",
+    "pytest-cov>=4.1",
+    "ruff>=0.4",
+]
+
+[project.scripts]
+pll-sim = "pll_model.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/Zohrehsr/pll-behavioral-model"
+Repository = "https://github.com/Zohrehsr/pll-behavioral-model"
+Issues = "https://github.com/Zohrehsr/pll-behavioral-model/issues"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+line-length = 88
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I"]
+ignore = [
+    "E501",  # Line length handled by formatter
+    "E731",  # Allow lambda assignment for math helpers
+    "F821",  # Forward type annotations in plotting
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-v"
